@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 import java.util.Optional;
+
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -35,7 +36,7 @@ public class AddressServiceImpl implements AddressService {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<Address> findById(Long id) {
+    public Optional<Address> findById(String id) {
         return addressRepository.findById(id);
     }
 
@@ -46,7 +47,7 @@ public class AddressServiceImpl implements AddressService {
 
 
     @Override
-    public void deleteById(Long id) {
+    public void deleteById(String id) {
         addressRepository.deleteById(id);
     }
 
@@ -95,7 +96,7 @@ public class AddressServiceImpl implements AddressService {
     }
 
     @Override
-    public Address convertRequestToEntity(AddressRequest request, Long id) {
+    public Address convertRequestToEntity(AddressRequest request, String id) {
         return Address.builder()
                 .id(id)
                 .region(request.getRegion())
@@ -133,7 +134,7 @@ public class AddressServiceImpl implements AddressService {
 
     @Override
     @Transactional
-    public void safeDeleteAddress(Long addressId) {
+    public void safeDeleteAddress(String addressId) {
         try {
             log.info("Начинаем безопасное удаление адреса: {}", addressId);
 

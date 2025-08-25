@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Optional;
 
+
 @RestController
 @RequestMapping("/addresses")
 @RequiredArgsConstructor
@@ -39,7 +40,7 @@ public class AddressController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<AddressResponse> getAddressById(@PathVariable Long id) {
+    public ResponseEntity<AddressResponse> getAddressById(@PathVariable String id) {
         Optional<Address> address = addressService.findById(id);
         return address.map(addr -> ResponseEntity.ok(addressService.convertToResponse(addr)))
                 .orElse(ResponseEntity.notFound().build());
@@ -67,7 +68,7 @@ public class AddressController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateAddress(@PathVariable Long id, @Valid @RequestBody AddressRequest request, BindingResult result) {
+    public ResponseEntity<?> updateAddress(@PathVariable String id, @Valid @RequestBody AddressRequest request, BindingResult result) {
         if (result.hasErrors()) {
             return ResponseEntity.badRequest().body(result.getAllErrors());
         }
@@ -83,7 +84,7 @@ public class AddressController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteAddress(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteAddress(@PathVariable String id) {
         if (!addressService.findById(id).isPresent()) {
             return ResponseEntity.notFound().build();
         }

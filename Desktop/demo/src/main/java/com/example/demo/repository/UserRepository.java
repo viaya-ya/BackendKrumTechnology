@@ -11,9 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+
 @Repository
-public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
-    List<User> findByAddressId(Long addressId);
+public interface UserRepository extends JpaRepository<User, String>, JpaSpecificationExecutor<User> {
+    List<User> findByAddressId(String addressId);
 
 
     List<User> findByFirstNameContainingIgnoreCase(String firstName);

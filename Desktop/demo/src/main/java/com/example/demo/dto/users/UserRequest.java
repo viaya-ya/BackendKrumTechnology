@@ -7,6 +7,7 @@ import org.hibernate.validator.constraints.Length;
 
 import java.time.LocalDate;
 
+
 @Data
 public class UserRequest {
     @NotBlank(message = "Имя обязательно для заполнения")
@@ -30,5 +31,5 @@ public class UserRequest {
     @Past(message = "Дата рождения должна быть в прошлом")
     private LocalDate birthDate;
 
-    private Long addressId;
+    private String addressId;
 }

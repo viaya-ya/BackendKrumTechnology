@@ -37,7 +37,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<User> findById(Long id) {
+    public Optional<User> findById(String id) {
         return userRepository.findById(id);
     }
 
@@ -47,7 +47,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void deleteById(Long id) {
+    public void deleteById(String id) {
         userRepository.deleteById(id);
     }
 
@@ -124,7 +124,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User convertRequestToEntity(UserRequest request, Long id) {
+    public User convertRequestToEntity(UserRequest request, String id) {
         User.UserBuilder builder = User.builder()
                 .id(id)
                 .firstName(request.getFirstName())
@@ -147,7 +147,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void safeDeleteUser(Long userId) {
+    public void safeDeleteUser(String userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> {
                     log.error("Пользователь с ID {} не найден", userId);
@@ -166,7 +166,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void safeDeleteUserWithAddress(Long userId) {
+    public void safeDeleteUserWithAddress(String userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> {
                     log.error("Пользователь с ID {} не найден", userId);
@@ -175,7 +175,7 @@ public class UserServiceImpl implements UserService {
 
         // Если есть адрес - удаляем и его
         if (user.getAddress() != null) {
-            Long addressId = user.getAddress().getId();
+            String addressId = user.getAddress().getId();
             user.setAddress(null);
             userRepository.save(user);
 

@@ -1,11 +1,13 @@
 package com.example.demo.model;
 
 import jakarta.persistence.*;
+import java.util.UUID;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import org.hibernate.annotations.GenericGenerator;
 
 @Entity
 @Table(name = "addresses")
@@ -17,8 +19,10 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 public class Address {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(generator = "uuid2")
+    @GenericGenerator(name = "uuid2", strategy = "org.hibernate.id.UUIDGenerator")
+    @Column(name = "id", updatable = false, nullable = false, length = 36)
+    private String id;
 
     @NotBlank(message = "Область обязательна для заполнения")
     @Column(nullable = false)
@@ -38,7 +42,7 @@ public class Address {
 
     private String apartment;
 
-    @OneToOne(mappedBy = "address")
+    @OneToOne(mappedBy = "address", fetch = FetchType.LAZY)
     @JsonIgnore
     private User user;
 }

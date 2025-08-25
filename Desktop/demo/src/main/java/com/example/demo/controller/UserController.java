@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Optional;
 
+
 @RestController
 @RequestMapping("/users")
 @RequiredArgsConstructor
@@ -42,7 +43,7 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
+    public ResponseEntity<UserResponse> getUserById(@PathVariable String id) {
         Optional<User> user = userService.findById(id);
         return user.map(u -> ResponseEntity.ok(userService.convertToResponse(u)))
                 .orElse(ResponseEntity.notFound().build());
@@ -65,7 +66,7 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateUser(@PathVariable Long id, @Valid @RequestBody UserRequest request, BindingResult result) {
+    public ResponseEntity<?> updateUser(@PathVariable String id, @Valid @RequestBody UserRequest request, BindingResult result) {
         if (result.hasErrors()) {
             return ResponseEntity.badRequest().body(result.getAllErrors());
         }
@@ -85,7 +86,7 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteUser(@PathVariable String id) {
         if (!userService.findById(id).isPresent()) {
             return ResponseEntity.notFound().build();
         }
@@ -99,7 +100,7 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}/with-address")
-    public ResponseEntity<Void> deleteUserWithAddress(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteUserWithAddress(@PathVariable String id) {
         if (!userService.findById(id).isPresent()) {
             return ResponseEntity.notFound().build();
         }
