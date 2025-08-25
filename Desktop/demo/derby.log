@@ -1,0 +1,13 @@
+----------------------------------------------------------------
+Sun Aug 24 21:36:06 AST 2025:
+Booting Derby version The Apache Software Foundation - Apache Derby - 10.16.1.1 - (1901046): instance a816c00e-0198-dd5d-c2bc-000007a95970 
+on database directory memory:C:\Users\Barbo\Desktop\demo\demoDB with class loader jdk.internal.loader.ClassLoaders$AppClassLoader@1d44bcfa 
+Loaded from file:/C:/Users/Barbo/.m2/repository/org/apache/derby/derby/10.16.1.1/derby-10.16.1.1.jar
+java.vendor=Azul Systems, Inc.
+java.runtime.version=17.0.16+8-LTS
+user.dir=C:\Users\Barbo\Desktop\demo
+os.name=Windows 10
+os.arch=amd64
+os.version=10.0
+derby.system.home=null
+Database Class Loader started - derby.database.classpath=''
