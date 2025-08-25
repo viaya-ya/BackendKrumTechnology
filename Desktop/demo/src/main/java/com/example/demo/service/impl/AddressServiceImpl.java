@@ -1,5 +1,7 @@
 package com.example.demo.service.impl;
-import com.example.demo.dto.AddressDto;
+import com.example.demo.dto.address.AddressRequest;
+import com.example.demo.dto.address.AddressResponse;
+import com.example.demo.dto.users.UserResponse;
 import com.example.demo.model.User;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.model.Address;
@@ -49,23 +51,59 @@ public class AddressServiceImpl implements AddressService {
     }
 
     @Override
-    public AddressDto convertToDto(Address address) {
-        AddressDto dto = new AddressDto();
-        dto.setId(address.getId());
-        dto.setRegion(address.getRegion());
-        dto.setCity(address.getCity());
-        dto.setStreet(address.getStreet());
-        dto.setHouse(address.getHouse());
-        dto.setApartment(address.getApartment());
-        dto.setUserId(address.getUser() != null ? address.getUser().getId() : null);
-        return dto;
+    public AddressResponse convertToResponse(Address address) {
+        AddressResponse response = new AddressResponse();
+        response.setId(address.getId());
+        response.setRegion(address.getRegion());
+        response.setCity(address.getCity());
+        response.setStreet(address.getStreet());
+        response.setHouse(address.getHouse());
+        response.setApartment(address.getApartment());
+
+        if (address.getUser() != null) {
+            UserResponse userResponse = new UserResponse();
+            userResponse.setId(address.getUser().getId());
+            userResponse.setFirstName(address.getUser().getFirstName());
+            userResponse.setLastName(address.getUser().getLastName());
+            userResponse.setMiddleName(address.getUser().getMiddleName());
+            userResponse.setPhone(address.getUser().getPhone());
+            userResponse.setEmail(address.getUser().getEmail());
+            userResponse.setBirthDate(address.getUser().getBirthDate());
+            // address в UserResponse не устанавливаем, чтобы избежать циклической зависимости
+            response.setUser(userResponse);
+        }
+
+        return response;
     }
 
     @Override
-    public List<AddressDto> convertToDtoList(List<Address> addresses) {
+    public List<AddressResponse> convertToResponseList(List<Address> addresses) {
         return addresses.stream()
-                .map(this::convertToDto)
+                .map(this::convertToResponse)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public Address convertRequestToEntity(AddressRequest request) {
+        return Address.builder()
+                .region(request.getRegion())
+                .city(request.getCity())
+                .street(request.getStreet())
+                .house(request.getHouse())
+                .apartment(request.getApartment())
+                .build();
+    }
+
+    @Override
+    public Address convertRequestToEntity(AddressRequest request, Long id) {
+        return Address.builder()
+                .id(id)
+                .region(request.getRegion())
+                .city(request.getCity())
+                .street(request.getStreet())
+                .house(request.getHouse())
+                .apartment(request.getApartment())
+                .build();
     }
 
     @Override
@@ -88,17 +126,23 @@ public class AddressServiceImpl implements AddressService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<Address> findAddressesWithoutUser() {
+        return addressRepository.findAddressesWithoutUser();
+    }
+
+    @Override
     @Transactional
     public void safeDeleteAddress(Long addressId) {
         try {
             log.info("Начинаем безопасное удаление адреса: {}", addressId);
 
             // Проверяем существование адреса
-            Optional<Address> addressOptional = addressRepository.findById(addressId);
-            if (addressOptional.isEmpty()) {
-                log.warn("Адрес {} не найден", addressId);
-                throw new IllegalArgumentException("Адрес не найден: " + addressId);
-            }
+            Address address = addressRepository.findById(addressId)
+                    .orElseThrow(() -> {
+                        log.warn("Адрес {} не найден", addressId);
+                        return new IllegalArgumentException("Адрес не найден: " + addressId);
+                    });
 
             // Находим пользователей с этим адресом
             List<User> users = userRepository.findByAddressId(addressId);
@@ -106,14 +150,17 @@ public class AddressServiceImpl implements AddressService {
 
             // Разрываем связи
             if (!users.isEmpty()) {
-                userRepository.disconnectUsersFromAddress(addressId);
+                users.forEach(user -> user.setAddress(null));
+                userRepository.saveAll(users); // Явное сохранение
                 log.info("Связи с адресом {} разорваны", addressId);
             }
 
             // Удаляем адрес
-            addressRepository.deleteById(addressId);
+            addressRepository.delete(address); // Удаляем сам объект
             log.info("Адрес {} успешно удален", addressId);
 
+        } catch (IllegalArgumentException e) {
+            throw e; // Перебрасываем известные исключения
         } catch (Exception e) {
             log.error("Ошибка при удалении адреса {}: {}", addressId, e.getMessage(), e);
             throw new RuntimeException("Не удалось удалить адрес: " + e.getMessage(), e);

@@ -1,6 +1,7 @@
 package com.example.demo.service;
 
-import com.example.demo.dto.UserDto;
+import com.example.demo.dto.users.UserRequest;
+import com.example.demo.dto.users.UserResponse;
 import com.example.demo.model.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -15,7 +16,12 @@ public interface UserService {
     void deleteById(Long id);
     List<User> searchUsers(String firstName, String lastName, String email);
     Page<User> findAll(Pageable pageable);
-    User createUserFromDto(UserDto userDto);
+
+
+    UserResponse convertToResponse(User user);
+    List<UserResponse> convertToResponseList(List<User> users);
+    User convertRequestToEntity(UserRequest request);
+    User convertRequestToEntity(UserRequest request, Long id);
     void safeDeleteUser(Long userId);
     void safeDeleteUserWithAddress(Long userId);
 }

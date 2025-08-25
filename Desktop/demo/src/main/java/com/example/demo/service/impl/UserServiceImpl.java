@@ -1,6 +1,8 @@
 package com.example.demo.service.impl;
 
-import com.example.demo.dto.UserDto;
+import com.example.demo.dto.address.AddressResponse;
+import com.example.demo.dto.users.UserRequest;
+import com.example.demo.dto.users.UserResponse;
 import com.example.demo.model.Address;
 import com.example.demo.model.User;
 import com.example.demo.repository.UserRepository;
@@ -16,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -68,30 +71,78 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Transactional
-    public User createUserFromDto(UserDto userDto) {
-        // Создаем билдер для пользователя
-        User.UserBuilder userBuilder = User.builder()
-                .firstName(userDto.getFirstName())
-                .lastName(userDto.getLastName())
-                .middleName(userDto.getMiddleName())
-                .phone(userDto.getPhone())
-                .email(userDto.getEmail())
-                .birthDate(userDto.getBirthDate());
+    public UserResponse convertToResponse(User user) {
+        UserResponse response = new UserResponse();
+        response.setId(user.getId());
+        response.setFirstName(user.getFirstName());
+        response.setLastName(user.getLastName());
+        response.setMiddleName(user.getMiddleName());
+        response.setPhone(user.getPhone());
+        response.setEmail(user.getEmail());
+        response.setBirthDate(user.getBirthDate());
 
-        // ОБРАБОТКА АДРЕСА: Ищем адрес ТОЛЬКО если передан его ID
-        if (userDto.getAddressId() != null) {
-            Address address = addressService.findById(userDto.getAddressId())
-                    .orElseThrow(() -> new RuntimeException("Адрес с ID " + userDto.getAddressId() + " не найден"));
-            userBuilder.address(address);
-        } else {
-            // Если addressId is null, явно устанавливаем адрес в null
-            userBuilder.address(null);
+        if (user.getAddress() != null) {
+            AddressResponse addressResponse = new AddressResponse();
+            addressResponse.setId(user.getAddress().getId());
+            addressResponse.setRegion(user.getAddress().getRegion());
+            addressResponse.setCity(user.getAddress().getCity());
+            addressResponse.setStreet(user.getAddress().getStreet());
+            addressResponse.setHouse(user.getAddress().getHouse());
+            addressResponse.setApartment(user.getAddress().getApartment());
+            response.setAddress(addressResponse);
         }
 
-        // Собираем и сохраняем пользователя
-        User user = userBuilder.build();
-        return userRepository.save(user);
+        return response;
+    }
+
+    @Override
+    public List<UserResponse> convertToResponseList(List<User> users) {
+        return users.stream()
+                .map(this::convertToResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public User convertRequestToEntity(UserRequest request) {
+        User.UserBuilder builder = User.builder()
+                .firstName(request.getFirstName())
+                .lastName(request.getLastName())
+                .middleName(request.getMiddleName())
+                .phone(request.getPhone())
+                .email(request.getEmail())
+                .birthDate(request.getBirthDate());
+
+        if (request.getAddressId() != null) {
+            Address address = addressService.findById(request.getAddressId())
+                    .orElseThrow(() -> new RuntimeException("Адрес с ID " + request.getAddressId() + " не найден"));
+            builder.address(address);
+        } else {
+            builder.address(null);
+        }
+
+        return builder.build();
+    }
+
+    @Override
+    public User convertRequestToEntity(UserRequest request, Long id) {
+        User.UserBuilder builder = User.builder()
+                .id(id)
+                .firstName(request.getFirstName())
+                .lastName(request.getLastName())
+                .middleName(request.getMiddleName())
+                .phone(request.getPhone())
+                .email(request.getEmail())
+                .birthDate(request.getBirthDate());
+
+        if (request.getAddressId() != null) {
+            Address address = addressService.findById(request.getAddressId())
+                    .orElseThrow(() -> new RuntimeException("Адрес с ID " + request.getAddressId() + " не найден"));
+            builder.address(address);
+        } else {
+            builder.address(null);
+        }
+
+        return builder.build();
     }
 
     @Override

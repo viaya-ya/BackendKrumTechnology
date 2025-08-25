@@ -13,14 +13,8 @@ import java.util.List;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
-    // Находим пользователей по ID адреса
     List<User> findByAddressId(Long addressId);
 
-    // Метод для разрыва связи с адресом
-    @Transactional
-    @Modifying
-    @Query("UPDATE User u SET u.address = null WHERE u.address.id = :addressId")
-    void disconnectUsersFromAddress(@Param("addressId") Long addressId);
 
     List<User> findByFirstNameContainingIgnoreCase(String firstName);
     List<User> findByLastNameContainingIgnoreCase(String lastName);

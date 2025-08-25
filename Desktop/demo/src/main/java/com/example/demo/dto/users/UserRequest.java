@@ -1,4 +1,5 @@
-package com.example.demo.dto;
+package com.example.demo.dto.users;
+
 
 import jakarta.validation.constraints.*;
 import lombok.Data;
@@ -7,9 +8,7 @@ import org.hibernate.validator.constraints.Length;
 import java.time.LocalDate;
 
 @Data
-public class UserDto {
-    private Long id;
-
+public class UserRequest {
     @NotBlank(message = "Имя обязательно для заполнения")
     @Length(max = 50, message = "Имя не должно превышать 50 символов")
     private String firstName;
@@ -31,6 +30,5 @@ public class UserDto {
     @Past(message = "Дата рождения должна быть в прошлом")
     private LocalDate birthDate;
 
-//    @NotNull(message = "Адрес обязателен для заполнения")
     private Long addressId;
 }

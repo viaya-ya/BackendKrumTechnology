@@ -54,6 +54,5 @@ public class User {
             fetch = FetchType.LAZY
     )
     @JoinColumn(name = "address_id", referencedColumnName = "id")
-//    @NotNull(message = "Адрес обязателен для заполнения")
     private Address address;
 }

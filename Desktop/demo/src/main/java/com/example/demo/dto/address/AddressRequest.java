@@ -1,13 +1,10 @@
-package com.example.demo.dto;
+package com.example.demo.dto.address;
 
 import jakarta.validation.constraints.NotBlank;
-import jdk.jshell.Snippet;
 import lombok.Data;
 
 @Data
-public class AddressDto {
-    private Long id;
-
+public class AddressRequest {
     @NotBlank(message = "Область обязательна для заполнения")
     private String region;
 
@@ -21,7 +18,4 @@ public class AddressDto {
     private String house;
 
     private String apartment;
-
-    private Long userId;
-
 }

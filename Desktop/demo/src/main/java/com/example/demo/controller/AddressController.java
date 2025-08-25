@@ -1,12 +1,13 @@
 package com.example.demo.controller;
 
-import com.example.demo.dto.AddressDto;
+
+import com.example.demo.dto.address.AddressRequest;
+import com.example.demo.dto.address.AddressResponse;
 import com.example.demo.model.Address;
 import com.example.demo.service.AddressService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,7 +22,7 @@ public class AddressController {
     private final AddressService addressService;
 
     @GetMapping
-    public ResponseEntity<List<AddressDto>> getAllAddresses(
+    public ResponseEntity<List<AddressResponse>> getAllAddresses(
             @RequestParam(required = false) String region,
             @RequestParam(required = false) String city,
             @RequestParam(required = false) String street) {
@@ -33,42 +34,40 @@ public class AddressController {
             addresses = addressService.findAll();
         }
 
-        List<AddressDto> addressDtos = addressService.convertToDtoList(addresses);
-        return ResponseEntity.ok(addressDtos);
+        List<AddressResponse> responses = addressService.convertToResponseList(addresses);
+        return ResponseEntity.ok(responses);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<AddressDto> getAddressById(@PathVariable Long id) {
+    public ResponseEntity<AddressResponse> getAddressById(@PathVariable Long id) {
         Optional<Address> address = addressService.findById(id);
-        return address.map(addr -> ResponseEntity.ok(addressService.convertToDto(addr)))
+        return address.map(addr -> ResponseEntity.ok(addressService.convertToResponse(addr)))
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @GetMapping("/without-users")
+    public ResponseEntity<List<AddressResponse>> getAddressesWithoutUsers() {
+        List<Address> addresses = addressService.findAddressesWithoutUser();
+        List<AddressResponse> responses = addressService.convertToResponseList(addresses);
+        return ResponseEntity.ok(responses);
+    }
+
+
     @PostMapping
-//    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> createAddress(@Valid @RequestBody AddressDto addressDto, BindingResult result) {
+    public ResponseEntity<?> createAddress(@Valid @RequestBody AddressRequest request, BindingResult result) {
         if (result.hasErrors()) {
             return ResponseEntity.badRequest().body(result.getAllErrors());
         }
 
-        // Преобразование DTO в Entity
-        Address address = Address.builder()
-                .region(addressDto.getRegion())
-                .city(addressDto.getCity())
-                .street(addressDto.getStreet())
-                .house(addressDto.getHouse())
-                .apartment(addressDto.getApartment())
-                .build();
-
+        Address address = addressService.convertRequestToEntity(request);
         Address savedAddress = addressService.save(address);
-        AddressDto responseDto = addressService.convertToDto(savedAddress);
+        AddressResponse response = addressService.convertToResponse(savedAddress);
 
-        return ResponseEntity.ok(responseDto);
+        return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{id}")
-//    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> updateAddress(@PathVariable Long id, @Valid @RequestBody AddressDto addressDto, BindingResult result) {
+    public ResponseEntity<?> updateAddress(@PathVariable Long id, @Valid @RequestBody AddressRequest request, BindingResult result) {
         if (result.hasErrors()) {
             return ResponseEntity.badRequest().body(result.getAllErrors());
         }
@@ -76,23 +75,14 @@ public class AddressController {
             return ResponseEntity.notFound().build();
         }
 
-        Address address = Address.builder()
-                .id(id)
-                .region(addressDto.getRegion())
-                .city(addressDto.getCity())
-                .street(addressDto.getStreet())
-                .house(addressDto.getHouse())
-                .apartment(addressDto.getApartment())
-                .build();
-
+        Address address = addressService.convertRequestToEntity(request, id);
         Address savedAddress = addressService.save(address);
-        AddressDto responseDto = addressService.convertToDto(savedAddress);
+        AddressResponse response = addressService.convertToResponse(savedAddress);
 
-        return ResponseEntity.ok(responseDto);
+        return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/{id}")
-//    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteAddress(@PathVariable Long id) {
         if (!addressService.findById(id).isPresent()) {
             return ResponseEntity.notFound().build();

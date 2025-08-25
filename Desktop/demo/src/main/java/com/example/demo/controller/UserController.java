@@ -1,6 +1,8 @@
 package com.example.demo.controller;
 
-import com.example.demo.dto.UserDto;
+
+import com.example.demo.dto.users.UserRequest;
+import com.example.demo.dto.users.UserResponse;
 import com.example.demo.model.Address;
 import com.example.demo.model.User;
 import com.example.demo.service.AddressService;
@@ -8,7 +10,6 @@ import com.example.demo.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,45 +22,50 @@ import java.util.Optional;
 public class UserController {
 
     private final UserService userService;
-    private final AddressService addressService; // ← Добавлен сервис адресов
+    private final AddressService addressService;
 
     @GetMapping
-    public ResponseEntity<List<User>> getAllUsers(
+    public ResponseEntity<List<UserResponse>> getAllUsers(
             @RequestParam(required = false) String firstName,
             @RequestParam(required = false) String lastName,
             @RequestParam(required = false) String email) {
 
+        List<User> users;
         if (firstName != null || lastName != null || email != null) {
-            return ResponseEntity.ok(userService.searchUsers(firstName, lastName, email));
+            users = userService.searchUsers(firstName, lastName, email);
+        } else {
+            users = userService.findAll();
         }
-        return ResponseEntity.ok(userService.findAll());
+
+        List<UserResponse> responses = userService.convertToResponseList(users);
+        return ResponseEntity.ok(responses);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<User> getUserById(@PathVariable Long id) {
+    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
         Optional<User> user = userService.findById(id);
-        return user.map(ResponseEntity::ok)
+        return user.map(u -> ResponseEntity.ok(userService.convertToResponse(u)))
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
-//    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> createUser(@Valid @RequestBody UserDto userDto, BindingResult result) {
+    public ResponseEntity<?> createUser(@Valid @RequestBody UserRequest request, BindingResult result) {
         if (result.hasErrors()) {
             return ResponseEntity.badRequest().body(result.getAllErrors());
         }
 
         try {
-            User savedUser = userService.createUserFromDto(userDto);
-            return ResponseEntity.ok(savedUser);
+            User user = userService.convertRequestToEntity(request);
+            User savedUser = userService.save(user);
+            UserResponse response = userService.convertToResponse(savedUser);
+            return ResponseEntity.ok(response);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
     @PutMapping("/{id}")
-//    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> updateUser(@PathVariable Long id, @Valid @RequestBody UserDto userDto, BindingResult result) {
+    public ResponseEntity<?> updateUser(@PathVariable Long id, @Valid @RequestBody UserRequest request, BindingResult result) {
         if (result.hasErrors()) {
             return ResponseEntity.badRequest().body(result.getAllErrors());
         }
@@ -69,46 +75,30 @@ public class UserController {
         }
 
         try {
-            // Находим адрес
-            Address address = addressService.findById(userDto.getAddressId())
-                    .orElseThrow(() -> new RuntimeException("Адрес с ID " + userDto.getAddressId() + " не найден"));
-
-            // Обновляем пользователя
-            User user = User.builder()
-                    .id(id)
-                    .firstName(userDto.getFirstName())
-                    .lastName(userDto.getLastName())
-                    .middleName(userDto.getMiddleName())
-                    .phone(userDto.getPhone())
-                    .email(userDto.getEmail())
-                    .birthDate(userDto.getBirthDate())
-                    .address(address)
-                    .build();
-
-            return ResponseEntity.ok(userService.save(user));
+            User user = userService.convertRequestToEntity(request, id);
+            User savedUser = userService.save(user);
+            UserResponse response = userService.convertToResponse(savedUser);
+            return ResponseEntity.ok(response);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
     @DeleteMapping("/{id}")
-//    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
         if (!userService.findById(id).isPresent()) {
             return ResponseEntity.notFound().build();
         }
 
         try {
-            userService.safeDeleteUser(id); // Используем безопасное удаление
+            userService.safeDeleteUser(id);
             return ResponseEntity.ok().build();
         } catch (Exception e) {
             return ResponseEntity.internalServerError().build();
         }
     }
 
-    // Дополнительный endpoint для удаления с адресом
     @DeleteMapping("/{id}/with-address")
-//    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteUserWithAddress(@PathVariable Long id) {
         if (!userService.findById(id).isPresent()) {
             return ResponseEntity.notFound().build();
